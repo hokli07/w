@@ -1,0 +1,129 @@
+const titleInput = document.getElementById("titleInput");
+const textInput = document.getElementById("textInput");
+const saveBtn = document.getElementById("saveBtn");
+const notesContainer = document.getElementById("notesContainer");
+
+let notes = JSON.parse(localStorage.getItem("notes")) || [];
+let editId = null;
+
+function saveNotes() {
+    localStorage.setItem("notes", JSON.stringify(notes));
+}
+
+function renderNotes() {
+    notesContainer.innerHTML = "";
+
+    notes.forEach(note => {
+        const noteElement = document.createElement("div");
+        noteElement.className = "note";
+
+        if (note.archived) {
+            noteElement.classList.add("archived");
+        }
+
+        noteElement.innerHTML = `
+            <h3>${note.title}</h3>
+            <p>${note.text}</p>
+            <div class="date">
+                Створено: ${note.date}
+            </div>
+
+            <div class="actions">
+                <button onclick="editNote($noteid)">
+                    Редагувати
+                </button>
+
+                <button onclick="toggleArchive($noteid)">
+                    ${note.archived ? "Відновити" : "Архівувати"}
+                </button>
+
+                ${
+                    note.archived
+                    ? `<button onclick="deleteNote($noteid)">
+                        Видалити
+                       </button>`
+                    : ""
+                }
+            </div>
+        `;
+
+        notesContainer.appendChild(noteElement);
+    });
+}
+
+saveBtn.addEventListener("click", () => {
+
+    const title = titleInput.value.trim();
+    const text = textInput.value.trim();
+
+    if (!title || !text) {
+        return;
+    }
+
+    if (editId) {
+
+        const note = notes.find(
+            item => item.id === editId
+        );
+
+        note.title = title;
+        note.text = text;
+
+        editId = null;
+        saveBtn.textContent = "Додати нотатку";
+
+    } else {
+
+        notes.push({
+            id: Date.now(),
+            title,
+            text,
+            date: new Date().toLocaleString("uk-UA"),
+            archived: false
+        });
+    }
+
+    titleInput.value = "";
+    textInput.value = "";
+
+    saveNotes();
+    renderNotes();
+});
+
+function editNote(id) {
+
+    const note = notes.find(
+        item => item.id === id
+    );
+
+    titleInput.value = note.title;
+    textInput.value = note.text;
+
+    editId = id;
+
+    saveBtn.textContent = "Зберегти зміни";
+}
+
+function toggleArchive(id) {
+
+    const note = notes.find(
+        item => item.id === id
+    );
+
+    note.archived = !note.archived;
+
+    saveNotes();
+    renderNotes();
+}
+
+function deleteNote(id) {
+
+    notes = notes.filter(
+        note => note.id !== id
+    );
+
+    saveNotes();
+    renderNotes();
+}
+
+renderNotes();
